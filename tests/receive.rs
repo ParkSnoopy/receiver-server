@@ -10,7 +10,11 @@ use std::{
         Write,
     },
     net::{
+        IpAddr,
+        Ipv4Addr,
+        Ipv6Addr,
         Shutdown,
+        SocketAddr,
         TcpStream,
     },
     path::PathBuf,
@@ -39,7 +43,7 @@ type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 struct Server {
     child: Child,
     directory: TempDir,
-    authority: String,
+    bound_address: SocketAddr,
     certificate: Option<PathBuf>,
 }
 
@@ -58,7 +62,7 @@ impl Server {
         let mut server = Self {
             child,
             directory,
-            authority: String::new(),
+            bound_address: (Ipv4Addr::UNSPECIFIED, 0).into(),
             certificate: None,
         };
         let stdout = server
@@ -75,7 +79,7 @@ impl Server {
                 let (_, authority) = url
                     .split_once("://")
                     .ok_or_else(|| io::Error::other(line.clone()))?;
-                server.authority = authority.to_owned();
+                server.bound_address = authority.parse()?;
                 return Ok(server);
             }
         }
@@ -87,7 +91,13 @@ impl Server {
     }
 
     fn connect(&self) -> io::Result<TcpStream> {
-        let stream = TcpStream::connect(&self.authority)?;
+        let mut address = self.bound_address;
+        match address.ip() {
+            IpAddr::V4(ip) if ip.is_unspecified() => address.set_ip(Ipv4Addr::LOCALHOST.into()),
+            IpAddr::V6(ip) if ip.is_unspecified() => address.set_ip(Ipv6Addr::LOCALHOST.into()),
+            _ => {}
+        }
+        let stream = TcpStream::connect(address)?;
         stream.set_read_timeout(Some(Duration::from_secs(5)))?;
         stream.set_write_timeout(Some(Duration::from_secs(5)))?;
         Ok(stream)
@@ -104,6 +114,10 @@ impl Drop for Server {
 #[test]
 fn receives_without_reading_or_overwriting_files() -> TestResult {
     let server = Server::start(&[])?;
+    check(
+        server.bound_address.ip() == Ipv4Addr::UNSPECIFIED,
+        "The startup log must report the default wildcard bind, not a client address",
+    )?;
     let inbox = server.inbox();
     let name = "report %2F.bin";
     let encoded = "report%20%252F.bin";
@@ -166,6 +180,10 @@ fn receives_without_reading_or_overwriting_files() -> TestResult {
 #[test]
 fn removes_incomplete_uploads() -> TestResult {
     let server = Server::start(&["--bind", "127.0.0.1"])?;
+    check(
+        server.bound_address.ip() == Ipv4Addr::LOCALHOST,
+        "The startup log must report the explicit loopback bind",
+    )?;
     let mut connection = server.connect()?;
     connection.write_all(b"POST /upload HTTP/1.1\r\nHost: localhost\r\nX-Filename: partial.bin\r\nContent-Length: 500\r\n\r\npartial")?;
     wait_for_entries(&server, 1)?;

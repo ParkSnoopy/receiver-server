@@ -11,9 +11,9 @@ Run from the directory where you want to receive files:
 recv-server
 ```
 
-Open `http://127.0.0.1:8000` and select a file.  
-The server listens on `0.0.0.0:8000` by default.  
+The server listens on `0.0.0.0:8000` by default, on all IPv4 interfaces.  
 Anyone who can connect can upload. Use a trusted network or add `--bind 127.0.0.1` for local access only.  
+To upload from the same machine, open `http://127.0.0.1:8000`.  
 Use `--directory` to select another existing directory.  
 
 ## Enable HTTPS

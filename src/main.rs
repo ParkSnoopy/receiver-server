@@ -8,12 +8,7 @@ use std::{
         self,
         Write,
     },
-    net::{
-        IpAddr,
-        Ipv4Addr,
-        Ipv6Addr,
-        SocketAddr,
-    },
+    net::SocketAddr,
     path::PathBuf,
     time::Duration,
 };
@@ -60,7 +55,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let address = listener.local_addr()?;
     let tls = args.https.then(|| tls::configure(&args.bind)).transpose()?;
     let scheme = if tls.is_some() { "https" } else { "http" };
-    let url = format!("{scheme}://{}", url_authority(&args.bind, address));
+
     {
         let mut stdout = io::stdout().lock();
         if !address.ip().is_loopback() {
@@ -73,7 +68,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         if let Some((_, certificate)) = &tls {
             writeln!(stdout, "Certificate: {}", certificate.path().display())?;
         }
-        writeln!(stdout, "Listening on {url}")?;
+        writeln!(stdout, "Listening on {scheme}://{address}")?;
         stdout.flush()?;
     }
 
@@ -99,14 +94,4 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         server.serve(app).await?;
     }
     Ok(())
-}
-
-fn url_authority(host: &str, address: SocketAddr) -> String {
-    let ip = match host.parse::<IpAddr>() {
-        Ok(IpAddr::V4(ip)) if ip.is_unspecified() => Ipv4Addr::LOCALHOST.into(),
-        Ok(IpAddr::V6(ip)) if ip.is_unspecified() => Ipv6Addr::LOCALHOST.into(),
-        Ok(ip) => ip,
-        Err(_) => return format!("{host}:{}", address.port()),
-    };
-    SocketAddr::new(ip, address.port()).to_string()
 }
