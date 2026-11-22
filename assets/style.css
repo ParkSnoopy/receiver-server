@@ -1,0 +1,90 @@
+@font-face {
+  font-family: "Archivo Black";
+  src: url("archivo-black.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Work Sans";
+  src: url("work-sans.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Space Mono";
+  src: url("space-mono.woff2") format("woff2");
+  font-display: swap;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #fff;
+  color: #000;
+  font: 16px/1.6 "Work Sans", sans-serif;
+}
+
+main {
+  width: min(100% - 32px, 608px);
+  margin: clamp(40px, 12vh, 120px) auto;
+}
+
+h1 {
+  margin: 0 0 24px;
+  font: 400 clamp(40px, 9vw, 64px)/1 "Archivo Black", sans-serif;
+}
+
+form {
+  display: grid;
+  gap: 8px;
+  padding: clamp(16px, 4vw, 24px);
+  border: 3px solid #000;
+}
+
+label {
+  font: 400 14px/1.4 "Archivo Black", sans-serif;
+  text-transform: uppercase;
+}
+
+input[type="file"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 3px solid #000;
+  border-radius: 0;
+  background: #f0f0f0;
+  font: 15px/1.5 "Space Mono", monospace;
+}
+
+input::file-selector-button {
+  border: 1px solid #000;
+  border-radius: 0;
+  background: #fff;
+  color: #000;
+  cursor: pointer;
+}
+
+button {
+  justify-self: start;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 8px 24px;
+  border: 3px solid #000;
+  border-radius: 0;
+  background: #000;
+  color: #fff;
+  font: 600 14px "Work Sans", sans-serif;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) { background: #fff; color: #000; }
+button:disabled { border-color: #ccc; background: #f5f5f5; color: #555; cursor: default; }
+:focus-visible { outline: 3px solid #000; outline-offset: 3px; }
+#limit { margin: 0; font-size: 14px; }
+#status { margin: 16px 0 0; font-weight: 600; }
+#status[data-state="success"] { color: #008000; }
+#status[data-state="error"] { border-left: 3px solid #f00; padding-left: 8px; }

@@ -1,9 +1,22 @@
 [package]
-name = "recv-server"
-version = "0.1.0"
-edition = "2024"
+name        = "recv-server"
+version     = "0.1.0"
+edition     = "2024"
+description = "Receive files over HTTP or HTTPS without serving a directory"
+license     = "GPL-3.0-only"
+repository  = "https://github.com/ParkSnoopy/recv-server"
+keywords    = ["upload", "http", "https", "file-transfer"]
+categories  = ["command-line-utilities", "web-programming::http-server"]
 
 [dependencies]
+axum             = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+axum-server      = { version = "0.9", features = ["tls-openssl"] }
+clap             = { version = "4", features = ["derive"] }
+http-body-util   = "0.1"
+openssl          = "0.10"
+percent-encoding = "2"
+tempfile         = "3"
+tokio            = { version = "1", features = ["fs", "io-util", "macros", "rt-multi-thread", "signal", "time"] }
 
 # ============================================
 # RUST-MAGIC-LINTER (maximum preset)

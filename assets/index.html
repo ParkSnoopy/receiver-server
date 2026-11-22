@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Send a file</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/upload.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Send a file</h1>
+    <form id="upload" aria-describedby="limit">
+      <label for="file">File to send</label>
+      <input id="file" type="file" required>
+      <p id="limit">Maximum file size: 1 GiB.</p>
+      <button id="send" type="submit" disabled>Upload</button>
+    </form>
+    <p id="status" role="status"></p>
+    <noscript>Enable JavaScript to upload a file in this browser.</noscript>
+  </main>
+</body>
+</html>
