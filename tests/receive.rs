@@ -155,7 +155,7 @@ fn receives_without_reading_or_overwriting_files() -> TestResult {
         "400",
     )?;
     check_status(&exchange(server.connect()?, b"POST /upload HTTP/1.1\r\nHost: localhost\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?, "400")?;
-    check_status(&exchange(server.connect()?, b"POST /upload HTTP/1.1\r\nHost: localhost\r\nX-Filename: large.bin\r\nContent-Length: 1073741825\r\nConnection: close\r\n\r\n")?, "413")?;
+
     check_status(&exchange(server.connect()?, b"OPTIONS /upload HTTP/1.1\r\nHost: localhost\r\nOrigin: https://example.com\r\nAccess-Control-Request-Method: POST\r\nAccess-Control-Request-Headers: x-filename\r\nConnection: close\r\n\r\n")?, "405")?;
     let response = exchange(
         server.connect()?,
@@ -165,6 +165,10 @@ fn receives_without_reading_or_overwriting_files() -> TestResult {
     check(
         !String::from_utf8_lossy(&response).contains(name),
         "The page must not list files",
+    )?;
+    check(
+        !String::from_utf8_lossy(&response).contains("Maximum file size"),
+        "The page must not show a size limit by default",
     )?;
     let response = exchange(
         server.connect()?,
@@ -185,7 +189,11 @@ fn removes_incomplete_uploads() -> TestResult {
         "The startup log must report the explicit loopback bind",
     )?;
     let mut connection = server.connect()?;
-    connection.write_all(b"POST /upload HTTP/1.1\r\nHost: localhost\r\nX-Filename: partial.bin\r\nContent-Length: 500\r\n\r\npartial")?;
+    connection.write_all(b"POST /upload HTTP/1.1\r\nHost: localhost\r\nX-Filename: partial.bin\r\nContent-Length: 1073741825\r\nExpect: 100-continue\r\n\r\n")?;
+    let mut response = String::new();
+    BufReader::new(&mut connection).read_line(&mut response)?;
+    check_status(response.as_bytes(), "100")?;
+    connection.write_all(b"partial")?;
     wait_for_entries(&server, 1)?;
     check(
         !server.inbox().join("partial.bin").exists(),
@@ -193,6 +201,33 @@ fn removes_incomplete_uploads() -> TestResult {
     )?;
     connection.shutdown(Shutdown::Both)?;
     wait_for_entries(&server, 0)
+}
+
+#[test]
+fn enforces_the_opt_in_limit_for_known_and_streamed_sizes() -> TestResult {
+    let server = Server::start(&["--bind", "127.0.0.1", "--max-bytes", "4"])?;
+    let page = exchange(
+        server.connect()?,
+        b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+    )?;
+    check(
+        String::from_utf8_lossy(&page).contains("Maximum file size: 4 bytes."),
+        "The page must show the configured limit",
+    )?;
+    check_status(
+        &exchange(server.connect()?, &post("exact.bin", b"abcd"))?,
+        "201",
+    )?;
+    check_status(
+        &exchange(server.connect()?, &post("large.bin", b"abcde"))?,
+        "413",
+    )?;
+    check_status(&exchange(server.connect()?, b"POST /upload HTTP/1.1\r\nHost: localhost\r\nX-Filename: streamed.bin\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n2\r\nab\r\n3\r\ncde\r\n0\r\n\r\n")?, "413")?;
+    let inbox = server.inbox();
+    check(
+        inbox.read_dir()?.count() == 1 && fs::read(inbox.join("exact.bin"))? == b"abcd",
+        "Only the file at the limit may be saved",
+    )
 }
 
 #[test]

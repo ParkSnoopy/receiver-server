@@ -15,6 +15,9 @@ The server listens on `0.0.0.0:8000` by default, on all IPv4 interfaces.
 Anyone who can connect can upload. Use a trusted network or add `--bind 127.0.0.1` for local access only.  
 To upload from the same machine, open `http://127.0.0.1:8000`.  
 Use `--directory` to select another existing directory.  
+The server does not limit file size by default.  
+Set `--max-bytes <BYTES>` to limit each file.  
+Without a limit, large uploads can fill the destination disk.  
 
 ## Enable HTTPS
 
@@ -39,7 +42,7 @@ curl -fsS --cacert /path/to/printed-certificate.pem \
 
 Send the raw file as the request body. Specify its basename in `X-Filename`.  
 Percent-encode names with non-ASCII characters, spaces, or a literal `%`.  
-The server accepts files up to 1 GiB and rejects duplicate names instead of overwriting files.  
+The server rejects duplicate names instead of overwriting files.  
 
 ## Build from source
 

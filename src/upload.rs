@@ -1,6 +1,7 @@
 //! HTTP routes and the upload storage boundary.
 
 use std::{
+    borrow::Cow,
     io::{
         self,
         Write,
@@ -44,31 +45,42 @@ use tokio::{
     sync::Semaphore,
 };
 
-const MAX_BYTES: u64 = 1024 * 1024 * 1024;
 const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 const INVALID_NAME: UploadError = (StatusCode::BAD_REQUEST, "Invalid file name.");
-const TOO_LARGE: UploadError = (StatusCode::PAYLOAD_TOO_LARGE, "File exceeds 1 GiB.");
+const TOO_LARGE: UploadError = (
+    StatusCode::PAYLOAD_TOO_LARGE,
+    "File exceeds the size limit.",
+);
 type UploadError = (StatusCode, &'static str);
 
 #[derive(Debug)]
 struct Receiver {
     directory: PathBuf,
+    max_bytes: Option<u64>,
     slots: Semaphore,
 }
 
 /// Route the upload page and file receiver. Never serve the destination directory.
-pub fn router(directory: PathBuf) -> Router {
+pub fn router(directory: PathBuf, max_bytes: Option<u64>) -> Router {
     Router::new()
         .route("/", get(page))
         .route("/assets/{name}", get(asset))
         .route("/upload", post(upload))
         .with_state(Arc::new(Receiver {
             directory,
+            max_bytes,
             slots: Semaphore::new(8),
         }))
 }
 
-async fn page() -> impl IntoResponse {
+async fn page(State(receiver): State<Arc<Receiver>>) -> impl IntoResponse {
+    let template = include_str!("../assets/index.html");
+    let page = receiver.max_bytes.map_or(Cow::Borrowed(template), |limit| {
+        Cow::Owned(template.replace(
+            "<!-- upload-limit -->",
+            &format!("<p id=\"limit\">Maximum file size: {limit} bytes.</p>"),
+        ))
+    });
     (
         [(
             header::CONTENT_SECURITY_POLICY,
@@ -77,7 +89,7 @@ async fn page() -> impl IntoResponse {
                 "connect-src 'self'; img-src data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
             ),
         )],
-        Html(include_str!("../assets/index.html")),
+        Html(page),
     )
 }
 
@@ -120,7 +132,10 @@ async fn upload(
     headers: HeaderMap,
     body: Body,
 ) -> Result<(StatusCode, &'static str), UploadError> {
-    if body.size_hint().lower() > MAX_BYTES {
+    if receiver
+        .max_bytes
+        .is_some_and(|limit| body.size_hint().lower() > limit)
+    {
         return Err(TOO_LARGE);
     }
     // A browser on another origin cannot send this header without CORS permission.
@@ -144,7 +159,7 @@ async fn upload(
             "Too many active uploads. Try again.",
         )
     })?;
-    store(&receiver.directory, &name, body).await?;
+    store(&receiver.directory, &name, body, receiver.max_bytes).await?;
     Ok((StatusCode::CREATED, "File received."))
 }
 
@@ -178,7 +193,12 @@ fn safe_filename(name: &str) -> bool {
         })
 }
 
-async fn store(directory: &Path, name: &str, mut body: Body) -> Result<(), UploadError> {
+async fn store(
+    directory: &Path,
+    name: &str,
+    mut body: Body,
+    mut remaining: Option<u64>,
+) -> Result<(), UploadError> {
     use http_body_util::BodyExt as _;
     use tokio::io::AsyncWriteExt as _;
 
@@ -192,16 +212,14 @@ async fn store(directory: &Path, name: &str, mut body: Body) -> Result<(), Uploa
             .try_clone()
             .map_err(|error| storage_error(&error))?,
     );
-    let mut size = 0;
     while let Some(frame) = tokio::time::timeout(IDLE_TIMEOUT, body.frame())
         .await
         .map_err(|_| (StatusCode::REQUEST_TIMEOUT, "Upload timed out."))?
     {
         let frame = frame.map_err(|_| (StatusCode::BAD_REQUEST, "Incomplete upload."))?;
         if let Ok(data) = frame.into_data() {
-            size += data.len() as u64;
-            if size > MAX_BYTES {
-                return Err(TOO_LARGE);
+            if let Some(remaining) = &mut remaining {
+                *remaining = remaining.checked_sub(data.len() as u64).ok_or(TOO_LARGE)?;
             }
             output
                 .write_all(&data)

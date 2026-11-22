@@ -11,11 +11,14 @@
 <body>
   <main>
     <h1>Send a file</h1>
-    <form id="upload" aria-describedby="limit">
-      <label for="file">File to send</label>
-      <input id="file" type="file" required>
-      <p id="limit">Maximum file size: 1 GiB.</p>
-      <button id="send" type="submit" disabled>Upload</button>
+    <form id="upload">
+      <label class="control file-picker">
+        <input id="file" type="file" required>
+        Choose file
+      </label>
+      <p id="selection">No file selected.</p>
+      <!-- upload-limit -->
+      <button id="send" class="control" type="submit" disabled>Upload</button>
     </form>
     <p id="status" role="status"></p>
     <noscript>Enable JavaScript to upload a file in this browser.</noscript>

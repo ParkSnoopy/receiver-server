@@ -1,14 +1,22 @@
 const form = document.querySelector("#upload");
 const input = document.querySelector("#file");
+const selection = document.querySelector("#selection");
 const send = document.querySelector("#send");
 const status = document.querySelector("#status");
+const emptySelection = selection.textContent;
+
+function updateSelection() {
+  const [file] = input.files;
+  selection.textContent = file?.name ?? emptySelection;
+  send.disabled = !file;
+}
 
 function show(message, state) {
   status.dataset.state = state;
   status.textContent = message;
 }
 
-send.disabled = false;
+input.addEventListener("change", updateSelection);
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const [file] = input.files;
@@ -29,6 +37,6 @@ form.addEventListener("submit", async (event) => {
     show("Upload failed. Check the connection and try again.", "error");
   } finally {
     input.disabled = false;
-    send.disabled = false;
+    updateSelection();
   }
 });

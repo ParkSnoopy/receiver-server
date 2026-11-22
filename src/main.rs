@@ -35,6 +35,10 @@ struct Args {
     #[arg(short, long, default_value = ".")]
     directory: PathBuf,
 
+    /// Maximum bytes per file. Omit this option for no server size limit.
+    #[arg(long, value_name = "BYTES")]
+    max_bytes: Option<u64>,
+
     /// Enable HTTPS and generate a self-signed certificate.
     #[arg(long)]
     https: bool,
@@ -72,7 +76,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         stdout.flush()?;
     }
 
-    let app = upload::router(directory).into_make_service();
+    let app = upload::router(directory, args.max_bytes).into_make_service();
     let mut server = Server::<SocketAddr>::from_listener(listener).http1_only();
     server
         .http_builder()
