@@ -589,6 +589,7 @@ dependencies = [
  "clap",
  "http-body-util",
  "openssl",
+ "openssl-sys",
  "percent-encoding",
  "tempfile",
  "tokio",

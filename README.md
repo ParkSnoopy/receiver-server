@@ -5,6 +5,11 @@ The server saves uploads to the destination directory but never lists or serves 
 
 ## Run
 
+On Linux, the binary requires OpenSSL 4 shared libraries in the system loader's search path.  
+If you installed OpenSSL 4 outside that path, set `LD_LIBRARY_PATH` to the directory containing `libssl.so.4` and `libcrypto.so.4`.  
+The shell's `PATH` selects the `openssl` command, not the shared libraries.  
+If an older binary asks for `libssl.so.3`, rebuild or replace it. Do not symlink OpenSSL 4 to that name.  
+
 Run from the directory where you want to receive files:  
 
 ```sh
@@ -46,7 +51,8 @@ The server rejects duplicate names instead of overwriting files.
 
 ## Build from source
 
-Use Rust and the OpenSSL 4 development headers.  
+Use Rust and the OpenSSL 4 development files. Cargo rejects builds against other OpenSSL major versions.  
+If Cargo does not find your OpenSSL 4 installation, set `OPENSSL_DIR` to its installation prefix.  
 
 ```sh
 cargo build --locked
