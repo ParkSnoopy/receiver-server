@@ -1,10 +1,10 @@
 [package]
-name        = "recv-server"
+name        = "receiver-server"
 version     = "0.1.0"
 edition     = "2024"
 description = "Receive files over HTTP or HTTPS without serving a directory"
 license     = "GPL-3.0-only"
-repository  = "https://github.com/ParkSnoopy/recv-server"
+repository  = "https://github.com/ParkSnoopy/receiver-server"
 keywords    = ["upload", "http", "https", "file-transfer"]
 categories  = ["command-line-utilities", "web-programming::http-server"]
 
