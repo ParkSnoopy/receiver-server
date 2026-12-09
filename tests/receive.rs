@@ -52,7 +52,7 @@ impl Server {
         let directory = tempfile::tempdir()?;
         fs::create_dir(directory.path().join("certs"))?;
         fs::create_dir(directory.path().join("inbox"))?;
-        let child = Command::new(env!("CARGO_BIN_EXE_recv-server"))
+        let child = Command::new(env!("CARGO_BIN_EXE_receiver-server"))
             .current_dir(directory.path().join("inbox"))
             .env("TMPDIR", directory.path().join("certs"))
             .arg("0")
