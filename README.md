@@ -54,9 +54,27 @@ The server rejects duplicate names instead of overwriting files.
 
 Use Rust, a C compiler, Perl, and make. Cargo builds and statically links vendored OpenSSL.  
 System OpenSSL development files are not required.  
+On Windows MSVC, use Visual Studio Build Tools with the C++ workload and Windows SDK, `nmake`, and native [Strawberry Perl](https://strawberryperl.com/).  
+Cygwin and MSYS Perl cannot configure OpenSSL for an MSVC target.  
 
 ```sh
 cargo build --locked
 ```
 
-Run `target/debug/recv-server` or install it with `cargo install --path . --locked`.  
+Run `target/debug/receiver-server` or install it with `cargo install --path . --locked`.  
+
+### Windows MSVC
+
+Open Developer PowerShell for Visual Studio in the repository directory.  
+Select native Perl explicitly so a Cygwin or MSYS installation earlier on PATH cannot override it.  
+Adjust the path if Strawberry Perl is installed elsewhere.  
+
+```powershell
+$env:OPENSSL_SRC_PERL = 'C:\Strawberry\perl\bin\perl.exe'
+& $env:OPENSSL_SRC_PERL -V:osname
+cargo build --locked --target x86_64-pc-windows-msvc
+```
+
+The Perl check must print `osname='MSWin32';`, not `cygwin` or `msys`.  
+The executable is `target\x86_64-pc-windows-msvc\debug\receiver-server.exe`.  
+This setting applies to the current PowerShell session and preserves the bundled OpenSSL build.  
