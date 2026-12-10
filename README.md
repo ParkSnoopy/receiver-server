@@ -17,7 +17,9 @@ recv-server
 The server listens on `0.0.0.0:8000` by default, on all IPv4 interfaces.  
 Anyone who can connect can upload. Use a trusted network or add `--bind 127.0.0.1` for local access only.  
 To upload from the same machine, open `http://127.0.0.1:8000`.  
-The bar below Upload shows transfer progress. Completion requires confirmation from the server.
+Select one or more files. Files upload one at a time; the bar below Upload tracks the current file.
+Completion requires confirmation from the server. If an upload fails, the batch stops and
+the failed and remaining files stay selected for retry. Already received files are not resent.
 Use `--directory` to select another existing directory.  
 The server does not limit file size by default.  
 Set `--max-bytes <BYTES>` to limit each file.  

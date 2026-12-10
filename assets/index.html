@@ -3,26 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Send a file</title>
+  <title>Send files</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/assets/style.css">
   <script src="/assets/upload.js" defer></script>
 </head>
 <body>
   <main>
-    <h1>Send a file</h1>
+    <h1>Send files</h1>
     <form id="upload">
       <label class="control file-picker">
-        <input id="file" type="file" required>
-        Choose file
+        <input id="file" type="file" multiple required>
+        Choose files
       </label>
-      <p id="selection">No file selected.</p>
+      <p id="selection">No files selected.</p>
       <!-- upload-limit -->
       <button id="send" class="control" type="submit" disabled>Upload</button>
       <progress id="progress" max="100" value="0" aria-label="Upload progress" hidden></progress>
     </form>
     <p id="status" role="status"></p>
-    <noscript>Enable JavaScript to upload a file in this browser.</noscript>
+    <noscript>Enable JavaScript to upload files in this browser.</noscript>
   </main>
 </body>
 </html>
