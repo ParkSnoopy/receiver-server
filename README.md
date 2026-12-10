@@ -5,7 +5,8 @@ The server saves uploads to the destination directory but never lists or serves 
 
 ## Run
 
-The binary includes vendored OpenSSL and does not require system OpenSSL libraries.  
+Non-Windows builds include vendored OpenSSL and do not require system OpenSSL libraries.  
+Windows builds use an installed OpenSSL development package.  
 If an older binary asks for `libssl.so.3` or `libssl.so.4`, rebuild or replace it.  
 
 Run from the directory where you want to receive files:  
@@ -52,10 +53,9 @@ The server rejects duplicate names instead of overwriting files.
 
 ## Build from source
 
-Use Rust, a C compiler, Perl, and make. Cargo builds and statically links vendored OpenSSL.  
-System OpenSSL development files are not required.  
-On Windows MSVC, use Visual Studio Build Tools with the C++ workload and Windows SDK, `nmake`, and native [Strawberry Perl](https://strawberryperl.com/).  
-Cygwin and MSYS Perl cannot configure OpenSSL for an MSVC target.  
+On non-Windows platforms, use Rust, a C compiler, Perl, and make.  
+Cargo builds and statically links vendored OpenSSL on those platforms.  
+Windows uses installed OpenSSL headers and libraries instead of building OpenSSL from source.  
 
 ```sh
 cargo build --locked
@@ -65,16 +65,20 @@ Run `target/debug/receiver-server` or install it with `cargo install --path . --
 
 ### Windows MSVC
 
-Open Developer PowerShell for Visual Studio in the repository directory.  
-Select native Perl explicitly so a Cygwin or MSYS installation earlier on PATH cannot override it.  
-Adjust the path if Strawberry Perl is installed elsewhere.  
+Install Visual Studio Build Tools with the C++ workload and Windows SDK.  
+For automatic OpenSSL discovery without environment variables, install [vcpkg](https://learn.microsoft.com/vcpkg/get_started/get-started) outside the repository and run these commands from its directory:  
 
 ```powershell
-$env:OPENSSL_SRC_PERL = 'C:\Strawberry\perl\bin\perl.exe'
-& $env:OPENSSL_SRC_PERL -V:osname
+.\vcpkg.exe install openssl:x64-windows-static-md
+.\vcpkg.exe integrate install
+```
+
+Open Developer PowerShell for Visual Studio in the repository directory and build:  
+
+```powershell
 cargo build --locked --target x86_64-pc-windows-msvc
 ```
 
-The Perl check must print `osname='MSWin32';`, not `cygwin` or `msys`.  
 The executable is `target\x86_64-pc-windows-msvc\debug\receiver-server.exe`.  
-This setting applies to the current PowerShell session and preserves the bundled OpenSSL build.  
+The default Windows build does not require `OPENSSL_NO_VENDOR`, `OPENSSL_DIR`, or Perl.  
+The vcpkg package above links OpenSSL statically; shared-library installations require their matching DLLs at runtime.  
